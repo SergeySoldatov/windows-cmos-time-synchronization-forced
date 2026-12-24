@@ -476,6 +476,7 @@ function Install-TimeSync {
         $currentPath = $PSCommandPath
         if (-not [string]::IsNullOrWhiteSpace($currentPath) -and ($currentPath -ne $InstalledScript)) {
             Copy-Item -LiteralPath $currentPath -Destination $InstalledScript -Force
+            Unblock-File -LiteralPath $InstalledScript -ErrorAction SilentlyContinue
             Write-Log -Message "Installed script copy to '$InstalledScript'."
         }
 
