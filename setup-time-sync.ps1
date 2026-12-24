@@ -296,7 +296,7 @@ function Set-RegValueTyped {
 
     if ($Kind -eq 'DWord') {
         $int32Val = [System.BitConverter]::ToInt32(
-            [System.BitConverter]::GetBytes([uint32]([int64]$Value -band 0xFFFFFFFF)),
+            [System.BitConverter]::GetBytes([int64]$Value),
             0
         )
         Set-ItemProperty -LiteralPath $Path -Name $Name -Value $int32Val -Type DWord -Force
