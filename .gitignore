@@ -1,0 +1,7 @@
+*.log
+*.old
+registry-backup.json
+config.json
+.vscode/
+.DS_Store
+Thumbs.db
