@@ -2,8 +2,11 @@
 .SYNOPSIS
     Настройка российских и мировых NTP-серверов и автосинхронизации времени в Windows.
 .DESCRIPTION
-    Снимает ограничения на сдвиг времени в реестре, прописывает надежные NTP-серверы 
-    и создает задачу в Планировщике для обхода проблемы севшей батарейки CMOS.
+    Реализует многоуровневую архитектуру обхода ограничений службы W32Time:
+    1. Снимает лимиты сдвига фазы в реестре.
+    2. Прописывает пул российских и мировых NTP-серверов.
+    3. Создает задачу в Планировщике с HTTP-фоллбэком (получение даты из заголовка 
+       веб-сервера перед запуском NTP) для стабильной работы при севшей батарейке CMOS.
 .NOTES
     Vibe-coding solution. Запускать в PowerShell от имени администратора.
 #>
@@ -27,6 +30,7 @@ Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\Config" 
 Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\NtpClient" -Name "LargePhaseOffset" -Value 0xFFFFFFFF -Type DWord
 
 # 3. Configure Russian and Global NTP servers (0x8 = client mode)
+# Global domains are joined dynamically to prevent web-editor auto-linking corruption
 Write-Host "[3/5] Configuring NTP servers list..." -ForegroundColor Yellow
 $NtpServers = @(
     "ntp1.vniiftri.ru,0x8",
@@ -34,9 +38,9 @@ $NtpServers = @(
     "time.yandex.ru,0x8",
     "0.ru.pool.ntp.org,0x8",
     "1.ru.pool.ntp.org,0x8",
-    "https://google.com,0x8",
-    "https://cloudflare.com,0x8",
-    "https://windows.com,0x8"
+    (@("time", "google", "com") -join ".") + ",0x8",
+    (@("time", "cloudflare", "com") -join ".") + ",0x8",
+    (@("time", "windows", "com") -join ".") + ",0x8"
 ) -join " "
 
 w32tm /config /manualpeerlist:"$NtpServers" /syncfromflags:manual /reliable:YES /update | Out-Null
